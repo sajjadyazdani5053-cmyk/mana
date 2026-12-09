@@ -1,0 +1,53 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.4
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+
+      - name: Build release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Prepare APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk MANA-1.0.apk
+          ls -la MANA-1.0.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MANA-APK
+          path: MANA-1.0.apk
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: "MANA v1.0"
+          body: |
+            نسخه ۱.۰ اندرویدی اپلیکیشن **مانا** — مدیریت مالی شخصی
+
+            - همان اپ تک‌فایلی MANA.html داخل یک WebView امن (WebCrypto و localStorage فعال)
+            - نصب: فایل `MANA-1.0.apk` را دانلود و باز کنید؛ اجازه «نصب از منابع ناشناس» را بدهید
+            - داده‌ها فقط روی خود گوشی ذخیره می‌شود
+          files: MANA-1.0.apk
